@@ -1,74 +1,90 @@
-# Port Authority of NY & NJ Transportation Analytics
+# Port Authority of New York and New Jersey: Tunnels and Bridges Analytics
 
-**Biraj Malepati — M.S. in Business Analytics, University of New Haven**
+**University of New Haven — BANL 6900, Section 01, Group 4 (final capstone)**
 
-Transportation analytics capstone (BANL-6900-01, Group 4) for the Port Authority of New York & New Jersey.
+Thirteen years of traffic across the Port Authority's six Hudson and Staten Island crossings: what drives it, who doesn't pay, when it peaks, how congestion pricing shifted it, and where it goes next.
 
-## Team
+> **The short version: the system is full, and traffic is moving west.**
 
-Group 4 — Smriti, Ranjan, Vishnu, Biraj Malepati, Sanju (University of New Haven).
+## Final deliverables
 
-**Biraj Malepati's contributions:** In PPR1, Biraj cleaned and analyzed the Bus ridership dataset. In PPR2, Biraj researched industry adoption / algorithm justification (Section 9).
+- [Final project report (PDF)](reports/Port_Authority_Final_Report.pdf) — the full analysis, recommendations, and limitations
+- [Final presentation (PowerPoint)](presentation/Port_Authority_Final_Presentation.pptx)
+- [Power BI dashboard (.pbix)](dashboard/Port_Authority_Traffic_Dashboard.pbix) — seven pages (Overview plus one page per question, with Question 3 split in two); data is embedded in Import mode, so the file works standalone
+- [Final integrated dataset (CSV)](data/traffic_daily_facility.csv) — one row per facility per day, with weather, holidays, events, and monthly speed joined
 
-## Reports
+Earlier phases are kept for the project record:
 
-- [Project Progress Report 1 (PPR1) — Oct 16, 2026](reports/BANL_6900_01_Group4_PPR1.pdf)
-- [Project Progress Report 2 (PPR2) — Nov 6, 2026](reports/PPR2_Final_Report.pdf)
+- [Project Progress Report 1 — Oct 16, 2026](reports/BANL_6900_01_Group4_PPR1.pdf) · [supporting files](supporting-files/PPR1_Supporting_Files.zip)
+- [Project Progress Report 2 — Nov 6, 2026](reports/PPR2_Final_Report.pdf) · [supporting files](supporting-files/Supporting_Files_0_5apc.zip) (Python model rebuild notebooks and outputs)
 
-## Project Progress Report 1 — Data cleaning & integration (Oct 16, 2026)
+## The data
 
-- A Python pipeline in 8 steps cleaned and integrated **5,383,378 traffic rows** covering **2013-01-01 to 2025-05-31**.
-- The pipeline produced **1,158 facility-month observations across 8 facilities**.
-- Data definitions, join coverage, quality gaps, and validation checks were documented as part of the pipeline, so every step from raw records to analysis-ready data can be traced and explained.
-- Biraj cleaned and analyzed the **Bus ridership dataset**.
+| | |
+|---|---|
+| Raw traffic records processed | 5,383,378 (facility × lane × 15 minutes, 668 MB) |
+| Final daily table | 27,157 rows × 46 columns |
+| Vehicles represented | 1,454,450,250 |
+| Facilities | 6 — George Washington Bridge, Lincoln Tunnel, Holland Tunnel, Bayonne Bridge, Goethals Bridge, Outerbridge Crossing |
+| Period | January 2013 – May 2025 |
 
-**Supporting files:** [PPR1_Supporting_Files.zip](supporting-files/PPR1_Supporting_Files.zip) (3.2 MB) contains:
+The Port Authority supplied traffic, facility mobility speeds, and Port Authority Bus Terminal bus/passenger files. Because the brief asked how weather and holidays affect traffic but supplied neither, the team added daily NOAA weather records for the New York City area and a federal/state holiday plus major NYC events calendar, both joined on date.
 
-- `1_Final_Datasets` — cleaned datasets, including ridership_clean.csv, traffic_enriched_sample.csv, speed_clean.csv, weather_nyc_daily.csv, holidays_events.csv
-- `2_Source_Files_Before_and_After`
-- `3_Scripts` — examine_data_source.py, load_traffic.py, traffic_analysis.py, merge_bus_passenger.py, holidays_events.py, weather_pull.py, speed_analysis.py, fix_and_union.py
-- `4_Charts`
-- `5_Run_Logs`
-- `README.txt`
+Outliers were investigated and kept, not stripped: the lowest-traffic days in thirteen years are the COVID shutdown and major snowstorms, and deleting them would have erased two of the project's most useful findings.
 
-## Project Progress Report 2 — Modeling & findings (Nov 6, 2026)
+## Team and contributions
 
-Three H2O AutoML models were rebuilt in Python, on a final daily table of **27,157 rows, 46 columns**, covering **1,454,450,250 vehicles** across **6 facilities, Jan 2013–May 2025**.
+| Member | Contribution |
+|---|---|
+| Smriti Maharjan | Led data integration across all sources; sourced and built the external weather/events data; trained the three AutoML models and rebuilt them in Python; counting analysis for Questions 2–3; built the Power BI dashboard; wrote the final report and presentation |
+| Ranjan Adhikari | Cleaned and profiled the All Recorded Traffic file; collected the H2O model outputs; checked the final figures; presentation support |
+| Biraj Malepati | Prepared and documented the PABT Bus dataset; researched how other transport agencies use these algorithms |
+| Sanju Shrestha | Prepared and documented the PABT Passenger dataset; checked every number in the report against the underlying output |
+| Vishnu | Prepared and documented the Facility Mobility Speeds dataset; reviewed the slides; appendix support |
 
-### Methods
+## Findings by question
 
-- Forecasting models were validated with **chronological holdout validation**, so models were tested on later time periods the way they would be used in practice.
-- A **seasonal baseline cut RMSE by approx. 50% versus a tree ensemble**, while maximizing stakeholder explainability — a simple, interpretable model that non-technical stakeholders could understand and trust.
+**1. What drives usage?** Demand barely flexes. In the first model run, facility (63.89%) and lanes open (31.66%) explained 95.6% of daily volume (R² 0.9916) — accurate but not actionable. Re-running on traffic per lane, with facility and lane count removed, left the long-run trend (year, 69%) on top; setting that aside, the top factors are lowest temperature, wind speed, highest temperature, month, and day of week. Holidays (0.40%) and NYC events (0.12%) barely register, while the congestion-pricing flag (1.21%) outweighs snow, holidays, and events combined. Commuters and freight cross whatever the date — tolls and lanes move traffic, messaging does not.
 
-### Findings
+**2. Toll violators.** 81,105,494 unpaid crossings out of 1,454,450,250 — a 5.58% overall rate. The rate climbed as cash booths closed, peaked in 2020, then fell from 7.9% to 3.44% between 2022 and 2023. The George Washington Bridge carries 42% of traffic but 52% of violations; Bayonne has the fewest violations yet the third-worst rate, so count and rate point enforcement at different places. Overnight drivers are roughly 60% more likely to go unpaid than morning commuters (8.2% at 2 a.m. vs 5.0% at 6 a.m.), yet enforcement follows traffic volume — almost exactly where compliance is already strongest. A risk model (AUC 0.9356 without year) flags high-violation days in advance: inspecting the worst 30% of days reaches 78% of high-violation days, about 2.6× random.
 
-- **Capacity/lanes explain 96% of daily traffic.**
-- Forecast: **125.8M vehicles in 2028**.
-- Congestion pricing: inside-zone crossings **fell 5.3% Jan–May 2024 vs 2025**, while outside-zone crossings **rose 1.1%**.
-- Violation-risk model: inspecting the worst **30% of days reaches 78% of high-violation days**.
-- Congestion, violation, and peak-period findings were translated into **operational planning and monitoring recommendations** for non-technical leadership.
+**3. Busiest times.** There is no midday lull: traffic quadruples between 4 a.m. and 6 a.m. and holds near peak for twelve hours, leaving only an 11 p.m.–4 a.m. maintenance window. August runs 18.7% above January; the whole Friday-to-Tuesday spread is just 5.7%. The six crossings do three different jobs — the George Washington is the freight corridor (63% of large trucks), the Lincoln is the bus corridor (74% of buses, feeding the Bus Terminal), and the Holland carries almost no large trucks (0.03%), confirming its ban holds. One inch or more of snow removes 30.6% of a day's traffic (about 16,500 vehicles per crossing) — larger than any holiday, weekday, or seasonal swing, and the only major disruption that cannot be put on a calendar.
 
-**Supporting files:** [Supporting_Files_0_5apc.zip](supporting-files/Supporting_Files_0_5apc.zip) (24 MB) contains:
+**4. Congestion pricing.** Comparing January–April 2025 with the same months in 2024: the two crossings feeding the Manhattan charging zone fell (Lincoln −7.0%, Holland −5.0%) while crossings outside it were flat or grew. Independently, roadway sensors show the Lincoln, Holland, and George Washington moving 7–9% faster. Toll counts and speed sensors are separate systems, and they agree: traffic did not disappear, it moved west. Four months is consistent with the policy working — it is not proof.
 
-- `Model1_Python_Rebuild.ipynb`, `Model2_Python_Rebuild.ipynb`, `Model3_Python_Rebuild.ipynb`
-- `output_full/` — model2_forecast_files.py, forecast CSVs, traffic_daily_facility.csv, traffic_hourly_facility.csv, traffic_monthly_facility.csv
-- `holidays_events.csv`, `weather_nyc_daily.csv`
+**5. Forecast to 2028.** A stacked ensemble with a GLM metalearner (RMSE 83,490) forecasts system growth of just +1.9% across 2026–2028, to 125.8M vehicles in 2028; an independent GLM cross-check gives +1.6%. The George Washington grows only +0.3% — no headroom left — while the only real growth is at the edges: Bayonne +10.9%, then Outerbridge and Goethals. The forecast and the congestion-pricing analysis, on different data, point at the same Staten Island crossings.
 
-## Tech stack
+**6. Python rebuild.** All three H2O AutoML models were rebuilt from scratch in Jupyter (pandas, scikit-learn), with settings matched to H2O's defaults rather than library defaults. Variable-importance rankings matched every time, confirming the findings come from the data, not the platform. The rebuild also surfaced the post-2023 lane consolidation (average lanes per facility fell from about 11 to about 5 while volume stayed flat) that explains why year dominates Question 1's second run.
 
-- Python
-- pandas
-- Forecasting
-- Time-series analysis
+A methodological note the team flagged openly: three column groups each sum exactly to TOTAL (payment type, vehicle type, and vehicle class), so leaving any of them in a model predicting TOTAL is target leakage. All three were excluded from every model. The team also caught AutoML's standalone GLM silently collapsing to a constant prediction, and rebuilt it directly.
+
+## Recommendations
+
+1. **Move toll enforcement to the night shift, starting at the George Washington Bridge** — compliance is worst 11 p.m.–4 a.m., and the risk model targets the worst days.
+2. **Staff against the weather forecast, not the calendar** — snow is the largest disruption and the only one that cannot be scheduled.
+3. **Stop treating the six crossings as one network** — freight, bus, and neither need separate capacity and revenue planning.
+4. **Point capital planning at the Staten Island crossings** — both the pricing shift and the forecast put the growth there.
+
+## Limitations, stated plainly
+
+- 2025 is five months (through May 31), so every comparison uses matched months.
+- Congestion pricing has four months of evidence: consistent with working, not proof.
+- Speed data is monthly and starts in 2024 — enough to compare crossings and policy periods, not to say how snow affects speed.
+- Bus/passenger ridership never joined to facilities (no facility key in those files), so terminals are answered for bridges and tunnels only.
+- The violation definition does not say whether tolls later recovered by mail still count, which changes how the 2020 peak reads.
+- The brief specified Azure AutoML; the team used H2O AutoML (what the course teaches), with Python rebuilds so the choice does not have to be taken on trust.
+
+## Tools
+
+Python (pandas, NumPy, scikit-learn), H2O AutoML, Jupyter/Anaconda, Microsoft Power BI, matplotlib, NOAA weather data, Python `holidays` package.
 
 ## Repository structure
 
 ```
-README.md — project documentation (this file)
-reports/ — PPR1 and PPR2 reports (PDF)
-supporting-files/ — supporting files for PPR1 and PPR2 (ZIP)
+README.md — this file
+reports/ — final report, PPR1, and PPR2 (PDF)
+presentation/ — final presentation (PPTX)
+dashboard/ — Power BI dashboard (PBIX, data embedded)
+data/ — final integrated dataset (CSV, 27,157 × 46)
+supporting-files/ — PPR1/PPR2 scripts, notebooks, and outputs (ZIP)
 ```
-
-## Note on data
-
-Original traffic datasets are **not included** as standalone files in this repository; the reports and supporting files above are the project deliverables as supplied. The zips contain the cleaned/sample datasets, scripts, and model notebooks from the project.
